@@ -1,5 +1,5 @@
 # Hydra 10 RGB Control
-
+Important note: The original project link is here. [Orignal](https://github.com/FahmiMj/Hydra-10-RGB-Control). I only added custom effects(more than 50).
 A desktop RGB control console for the [Portronics Hydra 10](https://www.portronics.com)
 (SinoWealth 68-key, VID `0x258A` / PID `0x010C`) keyboard. Built with
 Electron and WebHID, it streams lighting frames to the board in real time at
