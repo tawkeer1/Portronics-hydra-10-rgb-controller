@@ -1,5 +1,5 @@
 Important note: The original project link is here. [Orignal](https://github.com/FahmiMj/Hydra-10-RGB-Control). I only added custom effects(more than 50).
-
+You can try Custom Effects here : [hydra-10](https://portronics-hydra-10-rgb-controller.vercel.app/)
 # Hydra 10 RGB Control
 A desktop RGB control console for the [Portronics Hydra 10](https://www.portronics.com)
 (SinoWealth 68-key, VID `0x258A` / PID `0x010C`) keyboard. Built with
