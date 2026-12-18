@@ -188,6 +188,32 @@ const RGB = (() => {
   let dongleBackoffUntil = 0; // set after a rejected chunk, keeps us off a dead link
   let dongleCenters = null; // last frame's colour clusters (smooth mode)
 
+  const WIRED_FRAME_INTERVAL_MS = 32; // ~30fps cap so high-refresh monitors do not flood USB
+  const WIRED_KEEPALIVE_MS = 450; // keep firmware effect suppressed on static frames
+  let lastWiredHash = null;
+  let lastWiredSentAt = 0;
+
+  // Hardware capability summary verified against Portronics Hydra 10 (258A:010C / 3554:FA09)
+  const HARDWARE_PERSISTENCE = Object.freeze({
+    supportsCustomOnboardPersistence: false,
+    supportsSettingsPersistence: true,
+    wiredProtocol: 'HID Feature #6 / Output #0 (cmd 0x08 volatile live frame)',
+    dongleProtocol: 'HID Output #0x13 (cmd 0x88 volatile chunked live frame)',
+    note: 'The Hydra 10 MCU only accepts volatile RAM frame streaming over USB/2.4GHz and has no onboard custom-animation storage; closing the app returns LEDs to the built-in Fn-key preset.',
+  });
+
+  const EFFECTS_MODULE = (typeof HYDRA_EFFECTS !== 'undefined' && HYDRA_EFFECTS)
+    || (typeof require === 'function' ? require('./effects.js') : null);
+  const KEY_GEOMETRY = EFFECTS_MODULE
+    ? EFFECTS_MODULE.buildKeyGeometry(KEY_LAYOUT, LAYOUT_TOTAL_W, LAYOUT_ROWS)
+    : [];
+
+  function allocFrameBuffer() {
+    return Array.from({ length: LED_COUNT }, () => [0, 0, 0]);
+  }
+  const FRAME_BUFFERS = [allocFrameBuffer(), allocFrameBuffer()];
+  let frameBufferIdx = 0;
+
   const state = loadState();
 
   function clampFrameChunks(value) {
@@ -220,12 +246,23 @@ const RGB = (() => {
     }
   }
 
+  function invalidateStreamCache() {
+    lastWiredHash = null;
+    lastWiredSentAt = 0;
+    lastDongleKeyHash = null;
+  }
+
+  function clampDirection(value) {
+    return Number(value) < 0 ? -1 : 1;
+  }
+
   function loadState() {
     const fallback = {
       effect: 'solid',
       color: '#22d3ee',
       brightness: 100,
       speed: 50,
+      direction: 1, // 1 = forward / clockwise / outward, -1 = reverse
       perKey: {}, // ledIndex -> '#rrggbb'
       frameChunks: DONGLE_FRAME_CHUNKS_DEFAULT, // 2.4GHz only: chunk budget per frame
     };
@@ -235,6 +272,7 @@ const RGB = (() => {
       const parsed = JSON.parse(raw);
       const merged = { ...fallback, ...parsed };
       merged.frameChunks = clampFrameChunks(merged.frameChunks);
+      merged.direction = clampDirection(merged.direction);
       return merged;
     } catch (e) {
       return fallback;
@@ -320,40 +358,45 @@ const RGB = (() => {
       };
     },
     'spectrum-cycle'() {
+      const dir = clampDirection(state.direction);
       return (t) => {
-        const hue = (t * 0.06 * speedFactor()) % 360;
+        const hue = (dir * t * 0.06 * speedFactor()) % 360;
         return scaleBrightness(hsvToRgb(hue, 1, 1), state.brightness);
       };
     },
     rainbow() {
+      const dir = clampDirection(state.direction);
       return (t, key) => {
-        const hue = ((key.colFrac * 360) + t * 0.03 * speedFactor()) % 360;
+        const hue = ((key.colFrac * 360) + dir * t * 0.03 * speedFactor()) % 360;
         return scaleBrightness(hsvToRgb(hue, 1, 1), state.brightness);
       };
     },
     'rainbow-wave'() {
+      const dir = clampDirection(state.direction);
       return (t, key) => {
-        const hue = (key.row * 40 + key.colFrac * 220 + t * 0.08 * speedFactor()) % 360;
+        const hue = (key.row * 40 + key.colFrac * 220 + dir * t * 0.08 * speedFactor()) % 360;
         return scaleBrightness(hsvToRgb(hue, 0.95, 1), state.brightness);
       };
     },
     'pulse-wave'() {
       const [r, g, b] = hexToRgb(state.color);
+      const dir = clampDirection(state.direction);
       return (t, key) => {
         const centerCol = 0.5, centerRow = 2;
         const dist = Math.hypot(key.colFrac - centerCol, (key.row - centerRow) / 4);
-        const phase = (t * 0.0035 * speedFactor()) - dist * 4.2;
+        const phase = (dir * t * 0.0035 * speedFactor()) - dist * 4.2;
         const wave = (Math.sin(phase) + 1) / 2;
         const k = 0.06 + wave * 0.94;
         return scaleBrightness([r, g, b], state.brightness * k);
       };
     },
     'per-key'() {
+      const dir = clampDirection(state.direction);
       return (t, key) => {
         const val = state.perKey[key.ledIndex];
         if (!val) return [0, 0, 0];
         if (val === SPECTRUM) {
-          const hue = (key.colFrac * 360 + t * 0.03 * speedFactor()) % 360;
+          const hue = (key.colFrac * 360 + dir * t * 0.03 * speedFactor()) % 360;
           return scaleBrightness(hsvToRgb(hue, 1, 1), state.brightness);
         }
         return scaleBrightness(hexToRgb(val), state.brightness);
@@ -361,11 +404,35 @@ const RGB = (() => {
     },
   };
 
+  if (EFFECTS_MODULE && EFFECTS_MODULE.RENDERERS) {
+    Object.keys(EFFECTS_MODULE.RENDERERS).forEach((name) => {
+      EFFECTS[name] = EFFECTS_MODULE.RENDERERS[name];
+    });
+  }
+
   function computeFrame(t) {
+    frameBufferIdx ^= 1;
+    const perLed = FRAME_BUFFERS[frameBufferIdx];
+    const modRenderer = EFFECTS_MODULE && EFFECTS_MODULE.RENDERERS && EFFECTS_MODULE.RENDERERS[state.effect];
+    if (modRenderer) {
+      const s = t * 0.001 * speedFactor();
+      const dir = clampDirection(state.direction);
+      const bk = Math.max(0, Math.min(100, state.brightness)) / 100;
+      for (let i = 0; i < KEY_GEOMETRY.length; i++) {
+        const g = KEY_GEOMETRY[i];
+        modRenderer(g, s, dir, bk, perLed[g.ledIndex]);
+      }
+      return perLed;
+    }
+
     const fn = (EFFECTS[state.effect] || EFFECTS.solid)();
-    const perLed = new Array(LED_COUNT).fill(null).map(() => [0, 0, 0]);
-    for (const key of KEY_LAYOUT) {
-      perLed[key.ledIndex] = fn(t, key);
+    for (let i = 0; i < KEY_LAYOUT.length; i++) {
+      const key = KEY_LAYOUT[i];
+      const rgb = fn(t, key);
+      const slot = perLed[key.ledIndex];
+      slot[0] = rgb[0];
+      slot[1] = rgb[1];
+      slot[2] = rgb[2];
     }
     return perLed;
   }
@@ -804,6 +871,7 @@ const RGB = (() => {
       const pickedMode = transportMode(picked);
       sendIntervalMs = 0; // dongle pacing is handled per frame in sendDongleFrame
       lastTransportMode = pickedMode;
+      invalidateStreamCache();
       if (pickedMode === 'dongle') {
         // Fresh stream: force an initial 96-slot keyframe and reset pacing.
         resetDongleStream();
@@ -1188,6 +1256,17 @@ const RGB = (() => {
     return true;
   }
 
+  function hashLedFrame(perLed) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < KEY_LED_INDICES.length; i++) {
+      const rgb = perLed[KEY_LED_INDICES[i]];
+      h ^= rgb[0] & 0xff; h = Math.imul(h, 16777619);
+      h ^= rgb[1] & 0xff; h = Math.imul(h, 16777619);
+      h ^= rgb[2] & 0xff; h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
   async function sendFrame(perLed) {
     // Never overlap writes: the USB device can't queue them. If a frame is
     // still in flight (async write outstanding), drop this one and let the
@@ -1197,8 +1276,15 @@ const RGB = (() => {
       await sendDongleFrame(perLed);
       return;
     }
-    // Wired links are not throttled; keep the verified 30fps+ behaviour.
-    if (sendIntervalMs && performance.now() - lastFrameTime < sendIntervalMs) return;
+    const now = performance.now();
+    const minInterval = sendIntervalMs || WIRED_FRAME_INTERVAL_MS;
+    if (now - lastFrameTime < minInterval) return;
+
+    const frameHash = hashLedFrame(perLed);
+    if (lastWiredHash === frameHash && now - lastWiredSentAt < WIRED_KEEPALIVE_MS) {
+      return;
+    }
+
     isSending = true;
     const buf = buildPacket(perLed);
     const ok = await tryWrite(reportStrategy, buf);
@@ -1207,7 +1293,10 @@ const RGB = (() => {
     // Only re-detect after repeated failures, not on every rejection —
     // a single hiccup should not tear down the working stream.
     if (ok) {
-      lastFrameTime = performance.now();
+      const sentAt = performance.now();
+      lastFrameTime = sentAt;
+      lastWiredSentAt = sentAt;
+      lastWiredHash = frameHash;
       consecutiveFailures = 0;
       return;
     }
@@ -1308,6 +1397,7 @@ const RGB = (() => {
           const ok = await detectReportStrategy();
           if (ok) {
             sendIntervalMs = 0;
+            invalidateStreamCache();
             if (mode === 'dongle') {
               resetDongleStream();
             }
@@ -1444,19 +1534,29 @@ const RGB = (() => {
   function setEffect(name) {
     if (!EFFECTS[name]) return;
     state.effect = name;
+    invalidateStreamCache();
     saveState();
   }
   function setColor(hex) {
     state.color = hex;
+    invalidateStreamCache();
     saveState();
   }
   function setBrightness(pct) {
     state.brightness = Math.max(0, Math.min(100, pct));
+    invalidateStreamCache();
     saveState();
   }
   function setSpeed(pct) {
     state.speed = Math.max(0, Math.min(100, pct));
+    invalidateStreamCache();
     saveState();
+  }
+  function setDirection(dir) {
+    state.direction = clampDirection(dir);
+    invalidateStreamCache();
+    saveState();
+    return state.direction;
   }
   // 2.4GHz only: chunk budget per frame. Lower = shorter frames = smoother
   // motion; higher = more colour groups = closer to the canvas.
@@ -1473,10 +1573,12 @@ const RGB = (() => {
   }
   function setPerKeyColor(ledIndex, hex) {
     state.perKey[ledIndex] = hex;
+    invalidateStreamCache();
     saveState();
   }
   function clearPerKey() {
     state.perKey = {};
+    invalidateStreamCache();
     saveState();
   }
   function getState() {
@@ -1558,18 +1660,24 @@ const RGB = (() => {
     DEFAULT_REPORT_ID, REPORT_SIZE, LED_COUNT, SPECTRUM,
     LED_LAYOUT, KEY_LAYOUT, LAYOUT_TOTAL_W, LAYOUT_ROWS,
     connect, disconnect, sendTestReport,
-    setEffect, setColor, setBrightness, setSpeed, setPerKeyColor, clearPerKey,
+    setEffect, setColor, setBrightness, setSpeed, setDirection, setPerKeyColor, clearPerKey,
     setFrameChunks,
     getState, onStatus, onFrame, onLog, onFps,
     onPickDevice,
     listReportOptions, forceReportStrategy,
     setDongleMode, getDongleMode, getMode,
-    // Exposed for offline encoder tests / diagnostics only.
+    HARDWARE_PERSISTENCE,
+    // Exposed for offline encoder / effect tests & diagnostics.
+    computeFrame,
     buildDongleChunks,
     buildSmoothFrame,
     effectNames: Object.keys(EFFECTS),
+    rainbowEffectDefs: EFFECTS_MODULE ? EFFECTS_MODULE.RAINBOW_EFFECT_DEFS : [],
+    themeEffectDefs: EFFECTS_MODULE ? EFFECTS_MODULE.THEME_EFFECT_DEFS : [],
+    extraEffectDefs: EFFECTS_MODULE ? EFFECTS_MODULE.EXTRA_EFFECT_DEFS : [],
     hexToRgb, rgbToHex,
   };
 })();
 
+if (typeof module !== 'undefined' && module.exports) module.exports = RGB;
 if (typeof window !== 'undefined') window.RGB = RGB;

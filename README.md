@@ -18,24 +18,36 @@ the AULA F75); see [the dongle protocol](#24-ghz-dongle-protocol-verified).
 
 ## Features
 
-- **8 lighting effects** — Off, Solid, Breathing, Spectrum Cycle, Rainbow,
-  Rainbow Wave, Pulse Wave, and Per-Key Paint, each with a live preview tile.
+- **78 lighting effects (8 classic + 50 custom rainbow + 20 curated color themes)** —
+  Off, Solid, Breathing, Spectrum Cycle, Rainbow, Rainbow Wave, Pulse Wave, and
+  Per-Key Paint, plus **50** distinct animated rainbow modes (`Rainbow 50` tab)
+  and **20** non-rainbow curated palette modes (`Themes 20` tab: Cyberpunk
+  2077, Matrix Code, Inferno Embers, Cryo Glacier, Synthwave Sunset, Blood Moon,
+  Toxic Surge, Abyssal Biolume, Liquid Gold, Void Amethyst, Midnight Sakura,
+  Cobalt Lightning, Emerald Mist, Cotton Candy, Reactor Core, Crimson ECG, Dune
+  Mirage, Volcanic Magma, Starlight Velvet, and Vapor Mint), each with a live
+  preview tile and category filter (`All 78`, `Rainbow 50`, `Themes 20`, `Classic`).
 - **Per-Key Paint** — click keys directly on the on-screen keyboard to assign
   individual colors, or paint the rainbow spectrum onto a single key.
-- **Color, brightness & speed** — a color picker, hex field, quick presets,
-  and glowing sliders that apply live to the physical board.
-- **3D keyboard preview** — drag to orbit; mirrors the exact frame data being
-  sent to the board at 30fps.
-- **Continuous streaming** — a Web Worker keeps the 30fps tick running even
-  when the window is in the background, so lighting never falls back to the
-  board's built-in animation.
+- **Color, brightness, speed & direction** — a color picker, hex field, quick
+  presets, glowing sliders, and Forward/Reverse direction control that apply
+  live to the physical board and the disconnected 3D preview.
+- **3D keyboard preview** — drag to orbit; previews all 78 effects immediately
+  and mirrors the exact frame data being sent to the board at ~30fps.
+- **Continuous streaming & traffic optimization** — wired USB caps live frames
+  at ~30fps and deduplicates static frames with a 450ms keepalive; a Web Worker
+  keeps ticking when the window is in the background so lighting stays active.
 - **Diagnostics panel** — live report strategy, report options, a test-report
   sender, device info, an FPS counter, and a scrolling log.
 - **Wireless frame-size control** — the 2.4 GHz link lets you trade frame rate
   for colour accuracy (6–10 chunks per frame, default 7), with stable colour
   clustering so effects do not shimmer.
-- **Settings persistence** — color/effect/brightness/speed are saved across
-  sessions via `localStorage`; unexpected disconnects auto-reconnect.
+- **Settings persistence & hardware limitation** —
+  color/effect/brightness/speed/direction are saved across app launches via
+  `localStorage`; unexpected disconnects auto-reconnect. Note that the Portronics
+  Hydra 10 hardware only exposes volatile RAM frame injection (`0x08` wired /
+  `0x88` wireless) and has no onboard storage for custom host animations, so
+  closing the app returns the keyboard to its built-in `Fn`-key lighting preset.
 
 ## Requirements
 
@@ -197,7 +209,8 @@ npm run dist:win    # produces NSIS installer + portable exe in release/
 | File | Purpose |
 |---|---|
 | `main.js` | Electron main process — window setup, WebHID permission grants. |
-| `core.js` | Protocol engine (`window.RGB`) — connect, report detection, effects, packet builder, streaming. |
+| `effects.js` | Modular 70-effect engine (50 rainbow + 20 color themes) and precomputed 68-key physical geometry (`window.HYDRA_EFFECTS`). |
+| `core.js` | Protocol engine (`window.RGB`) — connect, report detection, base effects, packet builder, streaming. |
 | `ticker.js` | Web Worker for background-tab 30fps ticking. |
 | `ui.js` | Presentation layer — HUD, 3D keyboard, diagnostics, device picker. |
 | `index.html` / `style.css` | Markup and the neon-ing theme. |

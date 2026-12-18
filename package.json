@@ -43,6 +43,7 @@
     "files": [
       "main.js",
       "index.html",
+      "effects.js",
       "core.js",
       "ticker.js",
       "ui.js",

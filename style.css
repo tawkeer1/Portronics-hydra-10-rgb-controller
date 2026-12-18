@@ -251,20 +251,40 @@ a{ color:inherit; }
   box-shadow:0 0 6px var(--cyan); transform: rotate(45deg);
 }
 
-.controls-panel{ overflow-y:auto; }
+.panel-title-stack{
+  display:flex; flex-direction:column; gap:8px; margin:0 0 12px;
+}
+.panel-title-stack .panel-title{ margin:0; }
+
+.effect-tabs{ display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:4px; }
+.effect-tab{
+  font-family: var(--font-mono); font-size:9.5px; letter-spacing:.01em;
+  color: var(--text-dim); background: rgba(255,255,255,.03);
+  border:1px solid var(--border); border-radius:999px;
+  padding:5px 4px; cursor:none; text-align:center; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+  transition: border-color .18s, color .18s, background .18s;
+}
+.effect-tab:hover{ border-color: rgba(150,176,255,.4); color:#fff; }
+.effect-tab[aria-selected="true"]{
+  color:#fff; border-color: var(--cyan); background: rgba(34,211,238,.16);
+}
+
+.controls-panel{ overflow-y:auto; max-height: calc(100vh - 116px); }
 .debug-panel{ display:flex; flex-direction:column; min-height:0; }
 .log-block{ flex:1; display:flex; flex-direction:column; min-height:0; }
 
 /* =========================================================================
    Effect grid
    ========================================================================= */
-.effect-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+.effect-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; }
 .effect-tile{
   position:relative; border-radius: var(--radius-md); border:1px solid var(--border);
-  background: rgba(255,255,255,.02); padding:10px; cursor:none; overflow:hidden;
-  height:64px; display:flex; flex-direction:column; justify-content:flex-end;
+  background: rgba(255,255,255,.02); padding:8px 9px; cursor:none; overflow:hidden;
+  height:54px; display:flex; flex-direction:column; justify-content:flex-end; text-align:left;
   transition: transform .22s var(--ease-spring), border-color .22s, box-shadow .22s;
 }
+.effect-tile[hidden]{ display:none; }
 .effect-tile:hover{ transform: translateY(-2px) rotateX(4deg); border-color: rgba(150,176,255,.35); }
 .effect-tile .tile-preview{ position:absolute; inset:0; opacity:.55; }
 .effect-tile .tile-label{
@@ -290,6 +310,85 @@ a{ color:inherit; }
 }
 .pv-off{ background: #1a2036; }
 
+/* 20 custom rainbow preview tiles */
+.pv-aurora-borealis{ background: linear-gradient(125deg, #052e2b, #10b981, #22d3ee, #a855f7, #ec4899); background-size:220% 220%; animation: slideX 4s ease-in-out infinite alternate; }
+.pv-rainbow-vortex{ background: conic-gradient(from 0deg, #ff2e63, #ff9500, #ffd60a, #34c759, #22d3ee, #6366f1, #d946ef, #ff2e63); animation: spin 3.2s linear infinite; }
+.pv-plasma-waves{ background: radial-gradient(circle at 25% 30%, #ff2ec4, transparent 55%), radial-gradient(circle at 75% 70%, #22d3ee, transparent 55%), linear-gradient(135deg, #f59e0b, #6366f1); background-size:180% 180%; animation: slideX 3.4s ease-in-out infinite alternate; }
+.pv-neon-snake{ background: linear-gradient(90deg, #0f172a 15%, #22d3ee 40%, #a3e635 58%, #f43f5e 75%, #ffffff 85%, #0f172a 95%); background-size:240% 100%; animation: slideX 2.2s linear infinite; }
+.pv-spectral-rain{ background: repeating-linear-gradient(90deg, rgba(34,211,238,.85) 0 4px, transparent 4px 14px, rgba(168,85,247,.85) 14px 18px, transparent 18px 28px), linear-gradient(180deg, #ff3b30, #ffcc00, #22d3ee, #a855f7); background-size:100% 200%; animation: slideY 2s linear infinite; }
+.pv-rainbow-galaxy{ background: radial-gradient(circle at 50% 50%, #fff7cc 0%, #f472b6 26%, #6366f1 55%, #090d24 90%); animation: breathe 3s ease-in-out infinite; }
+.pv-liquid-rainbow{ background: linear-gradient(115deg, #ff3b30, #ff9500, #22d3ee, #a78bfa, #ff2ec4, #34c759); background-size:260% 260%; animation: slideX 4.5s ease-in-out infinite alternate; }
+.pv-prism-explosion{ background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffcc00 22%, #ff2ec4 45%, #22d3ee 68%, transparent 88%); animation: pulseScale 1.6s ease-out infinite; }
+.pv-hyperspace{ background: repeating-conic-gradient(from 0deg, #22d3ee 0 12deg, #090d24 12deg 24deg, #ff2ec4 24deg 36deg, #090d24 36deg 48deg); animation: spin 4s linear infinite; }
+.pv-rainbow-tornado{ background: conic-gradient(from 90deg at 50% 75%, #ff3b30, #ffcc00, #34c759, #22d3ee, #8b5cf6, #ff2ec4, #ff3b30); animation: spin 2.2s linear infinite; }
+.pv-meteor-shower{ background: linear-gradient(135deg, #090d24 20%, #6366f1 44%, #22d3ee 58%, #ffffff 66%, #090d24 74%); background-size:220% 220%; animation: slideDiag 1.9s linear infinite; }
+.pv-chromatic-ripple{ background: radial-gradient(circle at 30% 50%, rgba(34,211,238,.85), transparent 55%), radial-gradient(circle at 70% 50%, rgba(255,46,196,.85), transparent 55%), linear-gradient(90deg, #f59e0b, #34c759, #6366f1); animation: breathe 2.2s ease-in-out infinite; }
+.pv-solar-flare{ background: linear-gradient(90deg, #ff2a00, #ff9500, #ffd60a, #ec4899, #22d3ee); background-size:220% 100%; animation: slideX 2.6s ease-in-out infinite alternate; }
+.pv-rainbow-dna{ background: linear-gradient(160deg, rgba(34,211,238,.85), transparent 48%, rgba(255,46,196,.85)), linear-gradient(20deg, rgba(250,204,21,.85), transparent 48%, rgba(99,102,241,.85)); animation: hueSpin 4.5s linear infinite; }
+.pv-infinity-wave{ background: radial-gradient(circle at 28% 50%, #22d3ee, transparent 42%), radial-gradient(circle at 72% 50%, #ff2ec4, transparent 42%), linear-gradient(90deg, #f97316, #a855f7); animation: hueSpin 3.6s linear infinite; }
+.pv-cosmic-storm{ background: linear-gradient(125deg, #0b1026, #4338ca, #22d3ee, #ffffff, #d946ef, #0b1026); background-size:260% 260%; animation: slideDiag 2.4s linear infinite; }
+.pv-spectrum-scanner{ background: linear-gradient(90deg, #090d24 30%, #ff2ec4 45%, #ffffff 50%, #22d3ee 55%, #090d24 70%); background-size:240% 100%; animation: slideX 1.8s ease-in-out infinite alternate; }
+.pv-rainbow-waterfall{ background: linear-gradient(180deg, #ff3b30, #ffcc00, #34c759, #22d3ee, #6366f1, #ec4899, #ffffff); background-size:100% 240%; animation: slideY 2.4s linear infinite; }
+.pv-hypnotic-spiral{ background: repeating-conic-gradient(from 0deg, #ff3b30 0 20deg, #ffcc00 20deg 40deg, #22d3ee 40deg 60deg, #a855f7 60deg 80deg, #090d24 80deg 90deg); animation: spin 2.8s linear infinite; }
+.pv-chromatic-pulse{ background: radial-gradient(circle at 50% 50%, #22d3ee, #a855f7, #ff2ec4, #090d24); animation: pulseScale 1.4s ease-in-out infinite; }
+
+/* 30 additional rainbow preview tiles */
+.pv-prism-checker{ background: repeating-conic-gradient(#ff3b30 0 90deg, #22d3ee 90deg 180deg, #ffcc00 180deg 270deg, #a855f7 270deg 360deg); background-size: 28px 28px; animation: hueSpin 4s linear infinite; }
+.pv-kaleidoscope{ background: repeating-conic-gradient(from 0deg, #ff3b30 0 30deg, #22d3ee 30deg 60deg, #ffcc00 60deg 90deg, #a855f7 90deg 120deg); animation: spin 3.5s linear infinite; }
+.pv-orbital-rings{ background: radial-gradient(circle at 50% 50%, transparent 25%, #22d3ee 34%, transparent 42%, #ff2ec4 55%, transparent 66%); animation: hueSpin 3.5s linear infinite; }
+.pv-prism-pendulum{ background: linear-gradient(90deg, #ff3b30, #ff9500, #34c759, #22d3ee, #6366f1, #ff2ec4); animation: breathe 2s ease-in-out infinite; }
+.pv-rainbow-radar{ background: conic-gradient(from 0deg, rgba(34,211,238,.9), rgba(168,85,247,.5) 20%, transparent 45%, #090d24 90%); animation: spin 2.2s linear infinite; }
+.pv-chroma-fireworks{ background: radial-gradient(circle at 30% 35%, #ffffff, #ff2ec4 35%, transparent 55%), radial-gradient(circle at 72% 60%, #ffcc00, #22d3ee 35%, transparent 55%); animation: pulseScale 1.5s ease-out infinite; }
+.pv-spectrum-ecg{ background: linear-gradient(90deg, #090d24 20%, #22d3ee 42%, #ffffff 50%, #ff2ec4 58%, #090d24 80%); background-size:240% 100%; animation: slideX 1.6s linear infinite; }
+.pv-chromatic-gears{ background: radial-gradient(circle at 30% 50%, #ff9500, #ff2ec4 35%, transparent 52%), radial-gradient(circle at 70% 50%, #22d3ee, #34c759 35%, transparent 52%); animation: hueSpin 4s linear infinite; }
+.pv-prism-bounce{ background: radial-gradient(circle at 25% 35%, #ff3b30, transparent 36%), radial-gradient(circle at 75% 40%, #34c759, transparent 36%), radial-gradient(circle at 50% 75%, #22d3ee, transparent 36%); animation: hueSpin 3s linear infinite; }
+.pv-spectrum-domino{ background: linear-gradient(105deg, #090d24 25%, #22d3ee 45%, #ffcc00 55%, #ffffff 62%, #090d24 72%); background-size:240% 100%; animation: slideX 2s linear infinite; }
+.pv-rainbow-blocks{ background: repeating-linear-gradient(90deg, #ff3b30 0 18px, #22d3ee 18px 36px, #ffcc00 36px 54px, #a855f7 54px 72px); background-size:100% 200%; animation: slideY 2.4s linear infinite; }
+.pv-chroma-tunnel{ background: repeating-radial-gradient(circle, #ff2ec4 0 6px, #22d3ee 6px 12px, #ffcc00 12px 18px, #090d24 18px 24px); animation: pulseScale 1.8s linear infinite; }
+.pv-audio-equalizer{ background: repeating-linear-gradient(90deg, #ff3b30 0 8px, transparent 8px 12px, #34c759 12px 20px, transparent 20px 24px, #22d3ee 24px 32px, transparent 32px 36px); animation: breathe 1.3s ease-in-out infinite; }
+.pv-dual-spotlights{ background: conic-gradient(from 160deg at 20% 0%, transparent 0 15deg, rgba(34,211,238,.85) 25deg, transparent 40deg), conic-gradient(from 195deg at 80% 0%, transparent 0 15deg, rgba(255,46,196,.85) 25deg, transparent 40deg); animation: hueSpin 4s linear infinite; }
+.pv-chromatic-mosaic{ background: conic-gradient(at 35% 45%, #ff3b30, #ffcc00, #34c759, #22d3ee, #a855f7); animation: hueSpin 4.2s linear infinite; }
+.pv-prism-carousel{ background: repeating-linear-gradient(75deg, #ff3b30 0 14px, #ffcc00 14px 28px, #34c759 28px 42px, #22d3ee 42px 56px, #a855f7 56px 70px); background-size:200% 100%; animation: slideX 2.8s linear infinite; }
+.pv-rainbow-pinwheel{ background: conic-gradient(from 0deg, #ff3b30 0 45deg, #090d24 45deg 90deg, #34c759 90deg 135deg, #090d24 135deg 180deg, #22d3ee 180deg 225deg, #090d24 225deg 270deg, #ff2ec4 270deg 315deg, #090d24 315deg 360deg); animation: spin 2s linear infinite; }
+.pv-spectrum-tide{ background: linear-gradient(90deg, #0ea5e9, #22d3ee 45%, #ffffff 52%, #6366f1 65%, #090d24 90%); background-size:220% 100%; animation: slideX 2.6s ease-in-out infinite alternate; }
+.pv-chroma-grid{ background: linear-gradient(90deg, transparent 45%, rgba(34,211,238,.85) 50%, transparent 55%), linear-gradient(0deg, transparent 40%, rgba(255,46,196,.85) 50%, transparent 60%); animation: hueSpin 3s linear infinite; }
+.pv-rainbow-rose{ background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ff2ec4 25%, #ffcc00 48%, #22d3ee 72%, #090d24 92%); animation: spin 5s linear infinite; }
+.pv-spectral-confetti{ background: radial-gradient(circle at 20% 30%, #ff3b30 0 4px, transparent 5px), radial-gradient(circle at 60% 25%, #22d3ee 0 4px, transparent 5px), radial-gradient(circle at 80% 65%, #ffcc00 0 4px, transparent 5px), radial-gradient(circle at 35% 75%, #a855f7 0 4px, transparent 5px), #090d24; animation: hueSpin 2.5s linear infinite; }
+.pv-boomerang-arc{ background: radial-gradient(ellipse at 25% 50%, transparent 35%, #22d3ee 48%, #ffcc00 58%, transparent 68%); background-size:200% 100%; animation: slideX 2s ease-in-out infinite alternate; }
+.pv-standing-waves{ background: repeating-linear-gradient(90deg, #22d3ee 0 18px, #090d24 18px 26px, #ff2ec4 26px 44px, #090d24 44px 52px); animation: breathe 1.8s ease-in-out infinite; }
+.pv-chroma-quasar{ background: linear-gradient(0deg, transparent 36%, #22d3ee 48%, #ffffff 50%, #ff2ec4 52%, transparent 64%), radial-gradient(circle at 50% 50%, #ffffff, #ffcc00 30%, transparent 60%); animation: hueSpin 3s linear infinite; }
+.pv-rainbow-clockwork{ background: conic-gradient(from 0deg, #ffffff 0 8deg, rgba(34,211,238,.5) 8deg 35deg, transparent 35deg 180deg, #ff2ec4 180deg 190deg, transparent 190deg 360deg); animation: spin 2.5s linear infinite; }
+.pv-spectral-matrix{ background: linear-gradient(135deg, #ff3b30, #ffcc00, #34c759, #22d3ee, #a855f7); background-size:220% 220%; animation: slideDiag 2.2s linear infinite; }
+.pv-chroma-ribbon{ background: linear-gradient(155deg, transparent 20%, #ff3b30 35%, #ffcc00 45%, #22d3ee 55%, #a855f7 65%, transparent 80%); background-size:220% 100%; animation: slideX 2.6s ease-in-out infinite alternate; }
+.pv-rainbow-stardust{ background: radial-gradient(circle at 25% 40%, #22d3ee, transparent 45%), radial-gradient(circle at 75% 60%, #ff2ec4, transparent 45%), linear-gradient(120deg, #090d24, #4338ca, #090d24); animation: hueSpin 4.5s linear infinite; }
+.pv-newtons-cradle{ background: linear-gradient(90deg, #ff3b30 0 18%, #1e293b 22% 78%, #22d3ee 82% 100%); animation: hueSpin 2.4s linear infinite; }
+.pv-prism-hex{ background: repeating-linear-gradient(60deg, rgba(34,211,238,.55) 0 12px, transparent 12px 24px), repeating-linear-gradient(-60deg, rgba(255,46,196,.55) 0 12px, transparent 12px 24px), linear-gradient(90deg, #ffcc00, #6366f1); animation: hueSpin 4s linear infinite; }
+
+/* 20 non-rainbow curated color-theme preview tiles */
+.pv-cyberpunk-city{ background: linear-gradient(135deg, #0a061e, #00f5ff 48%, #ff007f 85%); background-size:200% 200%; animation: slideX 2.8s ease-in-out infinite alternate; }
+.pv-matrix-rain{ background: repeating-linear-gradient(90deg, #00ff46 0 4px, #001205 4px 14px, #cdffdc 14px 17px, #001205 17px 26px); background-size:100% 200%; animation: slideY 1.8s linear infinite; }
+.pv-inferno-embers{ background: linear-gradient(0deg, #2a0400, #ff4400 55%, #ffe16e 95%); background-size:100% 200%; animation: slideY 2s linear infinite reverse; }
+.pv-cryo-glacier{ background: linear-gradient(135deg, #05183a, #0ea5e9 55%, #e6f8ff 95%); background-size:200% 200%; animation: slideDiag 3.6s ease-in-out infinite alternate; }
+.pv-synthwave-sunset{ background: linear-gradient(180deg, #ffbe0b 0%, #ff006e 48%, #3a0ca3 85%, #16043d 100%); }
+.pv-blood-moon{ background: radial-gradient(circle at 50% 50%, #140206 32%, #d2141e 56%, #ff9191 66%, #140206 84%); animation: breathe 2.8s ease-in-out infinite; }
+.pv-toxic-surge{ background: radial-gradient(circle at 40% 50%, #e1ff8c, #84e616 42%, #081604 82%); animation: pulseScale 1.8s ease-in-out infinite; }
+.pv-abyssal-biolum{ background: radial-gradient(circle at 55% 45%, #4af2bc, #06b6d4 40%, #02081c 80%); animation: breathe 3s ease-in-out infinite; }
+.pv-molten-gold{ background: linear-gradient(115deg, #441e04, #f5a812 45%, #fff5af 55%, #92400e 80%); background-size:220% 100%; animation: slideX 2.6s ease-in-out infinite alternate; }
+.pv-void-amethyst{ background: radial-gradient(circle at 50% 50%, #f490ff, #8b20e1 44%, #0a0418 85%); animation: breathe 2.5s ease-in-out infinite; }
+.pv-sakura-breeze{ background: linear-gradient(135deg, #121034 25%, #ff4882 60%, #f998c8 90%); background-size:220% 220%; animation: slideDiag 3.2s linear infinite; }
+.pv-arctic-cobalt{ background: linear-gradient(120deg, #08122a 20%, #2573ff 52%, #e0f2ff 60%, #08122a 80%); background-size:240% 100%; animation: slideX 2s linear infinite; }
+.pv-emerald-aurora{ background: linear-gradient(125deg, #022218, #10b981 52%, #5ef5d4 88%); background-size:220% 100%; animation: slideX 3.4s ease-in-out infinite alternate; }
+.pv-candy-frost{ background: linear-gradient(120deg, #ff66b9, #c6a8ff, #58d0ff); background-size:220% 100%; animation: slideX 3.2s ease-in-out infinite alternate; }
+.pv-reactor-core{ background: radial-gradient(circle at 50% 50%, #0eafff 0%, #0eafff 28%, #061226 48%, #ffa514 78%, #061226 95%); animation: pulseScale 1.7s ease-in-out infinite; }
+.pv-crimson-pulse{ background: linear-gradient(90deg, #1e0408 20%, #f5183a 48%, #ffc3cd 54%, #1e0408 76%); background-size:240% 100%; animation: slideX 1.6s linear infinite; }
+.pv-desert-mirage{ background: linear-gradient(135deg, #551c08, #e17d12 52%, #ffe89e 90%); background-size:220% 100%; animation: slideX 3.4s ease-in-out infinite alternate; }
+.pv-obsidian-ember{ background: radial-gradient(circle at 35% 40%, #ffe066, #eb300e 35%, #120806 72%), radial-gradient(circle at 75% 65%, #eb300e, #120806 60%); animation: breathe 2.6s ease-in-out infinite; }
+.pv-starlight-velvet{ background: radial-gradient(circle at 25% 35%, #fff4d6 0 3px, transparent 5px), radial-gradient(circle at 70% 55%, #a8deff 0 3px, transparent 5px), radial-gradient(circle at 50% 70%, #fff4d6 0 2px, transparent 4px), #080a20; animation: breathe 2.4s ease-in-out infinite; }
+.pv-vapor-mint{ background: linear-gradient(135deg, #0a1622, #6e5fff 45%, #34f5b4 90%); background-size:220% 220%; animation: slideX 3s ease-in-out infinite alternate; }
+
+@keyframes slideY{ from{ background-position:0 0%; } to{ background-position:0 240%; } }
+@keyframes slideDiag{ from{ background-position:0% 0%; } to{ background-position:220% 220%; } }
+
 @keyframes spin{ to{ transform: rotate(360deg); } }
 @keyframes slideX{ from{ background-position:0% 0; } to{ background-position:220% 0; } }
 @keyframes hueSpin{ 0%{filter:hue-rotate(0)} 100%{filter:hue-rotate(360deg)} }
@@ -297,8 +396,27 @@ a{ color:inherit; }
 @keyframes pulseScale{ 0%,100%{ transform:scale(.6); opacity:.4 } 50%{ transform:scale(1.15); opacity:1 } }
 
 @media (prefers-reduced-motion: reduce){
-  .pv-rainbow, .pv-rainbow-wave, .pv-spectrum-cycle, .pv-breathing, .pv-pulse-wave{ animation:none; }
+  .tile-preview{ animation:none !important; }
 }
+
+.direction-toggle{
+  display:grid; grid-template-columns:1fr 1fr; gap:8px;
+}
+.dir-btn{
+  font-family: var(--font-body); font-weight:600; font-size:12px;
+  color: var(--text-dim); background: rgba(255,255,255,.03);
+  border:1px solid var(--border); border-radius: var(--radius-sm);
+  padding:8px 10px; cursor:none;
+  transition: border-color .18s, color .18s, background .18s, box-shadow .18s;
+}
+.dir-btn:hover{ border-color: rgba(150,176,255,.4); color:#fff; }
+.dir-btn[aria-pressed="true"]{
+  color:#fff; border-color: var(--cyan);
+  background: linear-gradient(120deg, rgba(34,211,238,.18), rgba(167,139,250,.14));
+  box-shadow: 0 0 14px rgba(34,211,238,.2);
+}
+
+.persistence-note{ margin-top:10px; margin-bottom:0; opacity:.9; }
 
 /* =========================================================================
    Color / sliders

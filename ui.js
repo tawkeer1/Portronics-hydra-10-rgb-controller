@@ -11,15 +11,18 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   const EFFECT_META = {
-    'solid':          { label: 'Solid',          preview: 'pv-solid' },
-    'rainbow':        { label: 'Rainbow',         preview: 'pv-rainbow' },
-    'rainbow-wave':   { label: 'Rainbow Wave',    preview: 'pv-rainbow-wave' },
-    'spectrum-cycle': { label: 'Spectrum Cycle',  preview: 'pv-spectrum-cycle' },
-    'breathing':      { label: 'Breathing',       preview: 'pv-breathing' },
-    'pulse-wave':     { label: 'Pulse Wave',      preview: 'pv-pulse-wave' },
-    'per-key':        { label: 'Per-Key Paint',   preview: 'pv-per-key' },
-    'off':            { label: 'Off',             preview: 'pv-off' },
+    'solid':          { label: 'Solid',          preview: 'pv-solid',          category: 'classic' },
+    'rainbow':        { label: 'Rainbow',        preview: 'pv-rainbow',        category: 'classic' },
+    'rainbow-wave':   { label: 'Rainbow Wave',   preview: 'pv-rainbow-wave',   category: 'classic' },
+    'spectrum-cycle': { label: 'Spectrum Cycle', preview: 'pv-spectrum-cycle', category: 'classic' },
+    'breathing':      { label: 'Breathing',      preview: 'pv-breathing',      category: 'classic' },
+    'pulse-wave':     { label: 'Pulse Wave',     preview: 'pv-pulse-wave',     category: 'classic' },
+    'per-key':        { label: 'Per-Key Paint',  preview: 'pv-per-key',        category: 'classic' },
+    'off':            { label: 'Off',            preview: 'pv-off',            category: 'classic' },
   };
+  (RGB.extraEffectDefs || RGB.rainbowEffectDefs || []).forEach((def) => {
+    EFFECT_META[def.id] = { label: def.label, preview: def.preview, category: def.category || 'rainbow' };
+  });
 
   const SPECTRUM_SWATCH = 'spectrum';
 
@@ -54,6 +57,7 @@
     RGB.onFps((fps) => { $('#fps-counter').textContent = `${fps} fps`; });
     RGB.onFrame(renderFrame);
     RGB.onPickDevice(pickDevice);
+    startIdlePreview();
   });
 
   // Surface renderer errors and console noise in the Live log so failures
@@ -173,16 +177,29 @@
     const grid = $('#effect-grid');
     const names = RGB.effectNames.length ? RGB.effectNames : Object.keys(EFFECT_META);
     names.forEach((name) => {
-      const meta = EFFECT_META[name] || { label: name, preview: 'pv-solid' };
+      const meta = EFFECT_META[name] || { label: name, preview: 'pv-solid', category: 'classic' };
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'effect-tile';
       tile.dataset.effect = name;
+      tile.dataset.category = meta.category || 'classic';
       tile.setAttribute('role', 'option');
       tile.setAttribute('aria-selected', 'false');
       tile.innerHTML = `<span class="tile-preview ${meta.preview}"></span><span class="tile-label">${meta.label}</span>`;
       tile.addEventListener('click', () => selectEffect(name));
       grid.appendChild(tile);
+    });
+
+    const tabs = $$('#effect-tabs .effect-tab');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const filter = tab.dataset.filter || 'all';
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        $$('.effect-tile').forEach((tile) => {
+          const show = filter === 'all' || tile.dataset.category === filter;
+          tile.hidden = !show;
+        });
+      });
     });
   }
 
@@ -265,6 +282,18 @@
       sSlider.style.setProperty('--fill', v + '%');
     });
 
+    const dirForward = $('#dir-forward');
+    const dirReverse = $('#dir-reverse');
+    if (dirForward && dirReverse) {
+      const applyDir = (d) => {
+        const next = RGB.setDirection(d);
+        dirForward.setAttribute('aria-pressed', String(next >= 0));
+        dirReverse.setAttribute('aria-pressed', String(next < 0));
+      };
+      dirForward.addEventListener('click', () => applyDir(1));
+      dirReverse.addEventListener('click', () => applyDir(-1));
+    }
+
     $('#clear-per-key').addEventListener('click', () => RGB.clearPerKey());
 
     $('#error-banner-close').addEventListener('click', () => { $('#error-banner').hidden = true; });
@@ -287,7 +316,27 @@
     $('#brightness-value').textContent = s.brightness + '%';
     sSlider.value = s.speed; sSlider.style.setProperty('--fill', s.speed + '%');
     $('#speed-value').textContent = s.speed + '%';
+    const dir = Number(s.direction) < 0 ? -1 : 1;
+    if ($('#dir-forward') && $('#dir-reverse')) {
+      $('#dir-forward').setAttribute('aria-pressed', String(dir >= 0));
+      $('#dir-reverse').setAttribute('aria-pressed', String(dir < 0));
+    }
     selectEffect(s.effect || 'solid');
+  }
+
+  // Live 3D preview when disconnected so all 28 effects can be previewed
+  // before plugging in or linking the keyboard.
+  let idlePreviewRaf = null;
+  let isDeviceConnected = false;
+  function startIdlePreview() {
+    if (idlePreviewRaf !== null) return;
+    const step = (t) => {
+      if (!isDeviceConnected && typeof RGB.computeFrame === 'function') {
+        renderFrame(RGB.computeFrame(t));
+      }
+      idlePreviewRaf = requestAnimationFrame(step);
+    };
+    idlePreviewRaf = requestAnimationFrame(step);
   }
 
   // ---------------------------------------------------------------------
@@ -319,6 +368,7 @@
     }
 
     if (status === 'connected') {
+      isDeviceConnected = true;
       btn.dataset.connected = 'true';
       label.textContent = 'Disconnect';
       $('#dd-device').textContent = (detail && detail.name) || '—';
@@ -327,6 +377,7 @@
         ? `${detail.strategy.kind} #${detail.strategy.reportId} · ${detail.strategy.size}B` : '—';
       populateReportSelect();
     } else {
+      isDeviceConnected = false;
       btn.dataset.connected = 'false';
       label.textContent = status === 'connecting' ? 'Connecting…' : 'Connect keyboard';
       if (status === 'idle' || status === 'error') {

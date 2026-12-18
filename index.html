@@ -76,7 +76,15 @@
     <section class="panel controls-panel" aria-label="Lighting controls">
 
       <div class="panel-block">
-        <h2 class="panel-title">Effect</h2>
+        <div class="panel-title-stack">
+          <h2 class="panel-title">Effect</h2>
+          <div class="effect-tabs" id="effect-tabs" role="tablist" aria-label="Effect filter">
+            <button type="button" class="effect-tab" data-filter="all" aria-selected="true">All 78</button>
+            <button type="button" class="effect-tab" data-filter="rainbow" aria-selected="false">Rainbow 50</button>
+            <button type="button" class="effect-tab" data-filter="theme" aria-selected="false">Themes 20</button>
+            <button type="button" class="effect-tab" data-filter="classic" aria-selected="false">Classic</button>
+          </div>
+        </div>
         <div class="effect-grid" id="effect-grid" role="listbox" aria-label="Lighting effect"></div>
       </div>
 
@@ -105,6 +113,14 @@
         <div class="slider-row">
           <input type="range" id="speed-slider" class="hud-slider" min="0" max="100" value="50" />
           <span class="slider-value" id="speed-value">50%</span>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <h2 class="panel-title">Direction</h2>
+        <div class="direction-toggle" role="group" aria-label="Animation direction">
+          <button type="button" id="dir-forward" class="dir-btn" data-dir="1" aria-pressed="true">Forward →</button>
+          <button type="button" id="dir-reverse" class="dir-btn" data-dir="-1" aria-pressed="false">← Reverse</button>
         </div>
       </div>
 
@@ -190,7 +206,9 @@
           <div><dt>Mode</dt><dd id="dd-mode">—</dd></div>
           <div><dt>Strategy</dt><dd id="dd-strategy">—</dd></div>
           <div><dt>LEDs mapped</dt><dd id="dd-leds">68 / 96</dd></div>
+          <div><dt>Onboard save</dt><dd id="dd-persist" title="Hydra 10 only supports volatile live frames; firmware reverts to Fn preset on exit">Volatile (HW limit)</dd></div>
         </dl>
+        <p class="debug-note persistence-note" id="persistence-note">Settings persist in app storage, but the Hydra 10 MCU only accepts live volatile frames (<code>0x08</code>/<code>0x88</code>) and cannot store custom animations in onboard flash; closing the app returns LEDs to your <code>Fn</code> preset.</p>
       </div>
 
       <div class="panel-block log-block">
@@ -207,6 +225,7 @@
 
 </div>
 
+<script src="effects.js"></script>
 <script src="core.js"></script>
 <script src="ui.js"></script>
 </body>
